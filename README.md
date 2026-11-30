@@ -111,7 +111,7 @@ CI runs the complete suite in separate CodSpeed simulation and memory jobs, both
 3.12.16 from `actions/setup-python` and locked dependencies. Simulation compares CPU performance
 across commits. Memory tracks allocations inside the measured calls, including lint error creation;
 it excludes fixture setup and does not establish whole-process memory use or the absence of leaks.
-The memory job pins CodSpeed runner 5.5.0 and sets `PYTHONHASHSEED=0`, following ANTA's approach.
+The memory job pins CodSpeed runner 5.8.0 and sets `PYTHONHASHSEED=0`, following ANTA's approach.
 Establish a successful memory baseline on `devel` after merging before interpreting PR comparisons.
 The benchmark Python version is pinned separately from `uv.lock`, and uv installs dependencies using that exact
 interpreter. CI checks the selected version and logs the runtime, packages, and CPU details.
