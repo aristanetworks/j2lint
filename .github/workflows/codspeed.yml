@@ -62,8 +62,36 @@ jobs:
           run: uv run --no-sync pytest --codspeed --no-cov -o addopts= -q tests/benchmark
 
   benchmark-memory:
-    name: Benchmark j2lint memory for Python 3.12
+    name: Memory / ${{ matrix.case }}
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: lint-10-clean
+            benchmark: tests/benchmark/test_linter.py::test_lint_template[10-blocks-clean]
+          - case: lint-10-errors
+            benchmark: tests/benchmark/test_linter.py::test_lint_template[10-blocks-errors]
+          - case: lint-10-raw
+            benchmark: tests/benchmark/test_linter.py::test_lint_template[10-blocks-raw]
+          - case: lint-100-clean
+            benchmark: tests/benchmark/test_linter.py::test_lint_template[100-blocks-clean]
+          - case: lint-100-errors
+            benchmark: tests/benchmark/test_linter.py::test_lint_template[100-blocks-errors]
+          - case: lint-100-raw
+            benchmark: tests/benchmark/test_linter.py::test_lint_template[100-blocks-raw]
+          - case: statements-100-all
+            benchmark: tests/benchmark/test_utils.py::test_get_jinja_statements[100-statements-all-statements]
+          - case: statements-100-indentation
+            benchmark: tests/benchmark/test_utils.py::test_get_jinja_statements[100-statements-indentation]
+          - case: statements-500-all
+            benchmark: tests/benchmark/test_utils.py::test_get_jinja_statements[500-statements-all-statements]
+          - case: statements-500-indentation
+            benchmark: tests/benchmark/test_utils.py::test_get_jinja_statements[500-statements-indentation]
+          - case: statements-1000-all
+            benchmark: tests/benchmark/test_utils.py::test_get_jinja_statements[1000-statements-all-statements]
+          - case: statements-1000-indentation
+            benchmark: tests/benchmark/test_utils.py::test_get_jinja_statements[1000-statements-indentation]
     permissions:
       contents: read
       id-token: write
@@ -111,7 +139,8 @@ jobs:
         env:
           PYTHONHASHSEED: "0"
           CODSPEED_LOG: debug
+          BENCHMARK: ${{ matrix.benchmark }}
         with:
           mode: memory
           runner-version: "5.8.0"
-          run: uv run --no-sync pytest --codspeed --no-cov -o addopts= -q tests/benchmark
+          run: uv run --no-sync pytest --codspeed --no-cov -o addopts= -q "$BENCHMARK"
