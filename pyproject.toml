@@ -145,7 +145,7 @@ commands = coverage erase
 
 [testenv:report]
 deps = coverage
-commands = 
+commands =
   coverage report --rcfile=pyproject.toml
   coverage xml --rcfile=pyproject.toml
 # add the following to make the report fail under some percentage
