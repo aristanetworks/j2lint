@@ -62,7 +62,7 @@ lint = [
   "codespell>=2.4.3,<2.5.0",
 ]
 type = [
-  "ty==0.0.109",
+  "ty==0.0.110",
 ]
 
 [project.urls]
