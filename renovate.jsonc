@@ -8,9 +8,7 @@
   "timezone": "Europe/Paris",
 
   // Keep the PR backlog visible in one place, especially when major updates are gated below.
-  "dependencyDashboard": {
-    "enabled": true
-  },
+  "dependencyDashboard": true,
 
   // Match j2lint's dependency surfaces intentionally.
   // prek uses the YAML configuration; the pre-commit manager maintains hook
@@ -29,6 +27,11 @@
   // Prevent dependency automation from flooding the PR queue.
   "prConcurrentLimit": 5,
   "prHourlyLimit": 2,
+
+  // Autofix commits must not make Renovate stop maintaining its dependency branches.
+  "gitIgnoredAuthors": [
+    "114827586+autofix-ci[bot]@users.noreply.github.com"
+  ],
 
   // The pep621 manager maintains uv.lock, including transitive dependencies.
   "lockFileMaintenance": {
