@@ -72,7 +72,7 @@ repos:
           - pytest-codspeed==5.0.4
 
   - repo: https://github.com/astral-sh/ty-pre-commit
-    rev: 85bff61a55f10dcc0a58fff7f9ee5bf83d1dc419  # frozen: v0.0.110
+    rev: 004647638a470595d07264d09d135adc6682be41  # frozen: v0.0.111
     hooks:
       - id: ty
         args: [--locked, --isolated, --no-default-groups, --group=type, --group=test, --group=benchmark]
