@@ -30,6 +30,11 @@
   "prConcurrentLimit": 5,
   "prHourlyLimit": 2,
 
+  // Autofix commits must not make Renovate stop maintaining its dependency branches.
+  "gitIgnoredAuthors": [
+    "114827586+autofix-ci[bot]@users.noreply.github.com"
+  ],
+
   // The pep621 manager maintains uv.lock, including transitive dependencies.
   "lockFileMaintenance": {
     "enabled": true,
@@ -94,6 +99,14 @@
       "matchManagers": ["github-actions"],
       "matchDepTypes": ["action"],
       "pinDigests": false
+    },
+    {
+      "description": "Keep the recorded benchmark Python baseline under manual control.",
+      "matchManagers": ["github-actions"],
+      "matchFileNames": [".github/workflows/codspeed.yml"],
+      "matchDepTypes": ["uses-with"],
+      "matchPackageNames": ["actions/python-versions"],
+      "enabled": false
     },
     {
       "description": "Let Renovate handle pre-commit hook revision updates.",

@@ -2,7 +2,8 @@
 # Run with prek: https://prek.j178.dev/
 # Keep YAML so Renovate's pre-commit manager can update hooks and dependencies.
 # See https://pre-commit.com/hooks.html for more hooks
-files: ^(j2lint|tests|\.github)/
+# Include root documentation and configuration in hygiene and spelling checks.
+files: ^(j2lint|tests|\.github)/|^[^/]+$
 
 repos:
   - repo: builtin
@@ -71,7 +72,7 @@ repos:
           - pytest-codspeed==5.0.4
 
   - repo: https://github.com/astral-sh/ty-pre-commit
-    rev: 31ea340b6f1d06c26485118b1265e49cfc4fb114  # frozen: v0.0.108
+    rev: d417594e79e318c91a554e907f6dafdbea7e3268  # frozen: v0.0.112
     hooks:
       - id: ty
         args: [--locked, --isolated, --no-default-groups, --group=type, --group=test, --group=benchmark]
@@ -84,6 +85,8 @@ repos:
         entry: codespell
         language: python
         types: [text]
+        # Generated dependency names and hashes are not prose.
+        exclude: ^uv\.lock$
 
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
     rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
