@@ -41,7 +41,7 @@ bumpver = [
   "bumpver==2026.1132",
 ]
 hooks = [
-  "prek==0.5.11",
+  "prek==0.5.12",
 ]
 dev = [
   { include-group = "ci" },
@@ -62,7 +62,7 @@ lint = [
   "codespell>=2.4.3,<2.5.0",
 ]
 type = [
-  "ty==0.0.111",
+  "ty==0.0.112",
 ]
 
 [project.urls]
