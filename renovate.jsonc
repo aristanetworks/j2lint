@@ -101,6 +101,14 @@
       "pinDigests": false
     },
     {
+      "description": "Keep the recorded benchmark Python baseline under manual control.",
+      "matchManagers": ["github-actions"],
+      "matchFileNames": [".github/workflows/codspeed.yml"],
+      "matchDepTypes": ["uses-with"],
+      "matchPackageNames": ["actions/python-versions"],
+      "enabled": false
+    },
+    {
       "description": "Let Renovate handle pre-commit hook revision updates.",
       "matchManagers": ["pre-commit"],
       "matchDepTypes": ["repository"],
