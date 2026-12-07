@@ -3,6 +3,8 @@ name: Verify action lockfile
 
 "on":
   pull_request:
+  merge_group:
+    types: [checks_requested]
   push:
     branches:
       - devel
