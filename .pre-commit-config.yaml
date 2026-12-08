@@ -51,7 +51,7 @@ repos:
         name: Run Ruff formatter
 
   - repo: https://github.com/pycqa/pylint
-    rev: edc8e376ba4affd43bc07571bdf3a90efc281ba7  # frozen: v4.1.4
+    rev: 66f15584d893078464e0d8ceab88db0a8117e8ec  # frozen: v4.1.5
     hooks:
       - id: pylint
         name: Check for Linting error on Python files
@@ -72,7 +72,7 @@ repos:
           - pytest-codspeed==5.0.4
 
   - repo: https://github.com/astral-sh/ty-pre-commit
-    rev: d417594e79e318c91a554e907f6dafdbea7e3268  # frozen: v0.0.112
+    rev: 2ec9a1f692030a9bb79cb0c26b567929ff68c7ec  # frozen: v0.0.115
     hooks:
       - id: ty
         args: [--locked, --isolated, --no-default-groups, --group=type, --group=test, --group=benchmark]
