@@ -68,7 +68,7 @@ jobs:
   benchmarks:
     name: Benchmark j2lint for Python 3.12
     needs: [tox]
-    if: github.repository == 'aristanetworks/j2lint'
+    if: github.event_name != 'merge_group' && github.repository == 'aristanetworks/j2lint'
     permissions:
       contents: read
       id-token: write
