@@ -3,6 +3,8 @@ name: autofix.ci
 
 "on":
   pull_request:
+  merge_group:
+    types: [checks_requested]
   push:
     branches:
       - devel
@@ -36,13 +38,14 @@ jobs:
       # A follow-up run with no further edits reports remaining errors on the correct lines.
       - name: Run prek autofix pass
         id: prek
-        continue-on-error: true
+        continue-on-error: ${{ github.event_name != 'merge_group' }}
         env:
           RUFF_OUTPUT_FORMAT: github
           TY_OUTPUT_FORMAT: github
         run: prek run --all-files --show-diff-on-failure --color=always
 
       - name: Commit back any git diff
+        if: github.event_name != 'merge_group'
         uses: autofix-ci/action@v1.3.4
 
       - name: Fail if checks failed
