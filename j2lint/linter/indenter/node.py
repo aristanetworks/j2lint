@@ -244,7 +244,10 @@ class Node:
         while line_no < len(lines):
             line = lines[line_no]
             node = self.create_node(line, line_no, indent_level)
-            if node.tag in BEGIN_TAGS:
+            # A capture can have keyword arguments after its filter pipe. Only an
+            # equals sign before the first pipe makes set an inline assignment.
+            is_assignment = node.tag == "set" and "=" in line[0].partition("|")[0]
+            if node.tag in BEGIN_TAGS and not is_assignment:
                 line_no = _handle_begin_tag(node, line_no)
                 continue
 

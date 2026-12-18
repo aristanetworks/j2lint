@@ -16,6 +16,7 @@ JINJA_STATEMENT_TAG_NAMES = [
     ("for", "else", "endfor"),
     ("if", "elif", "else", "endif"),
     ("macro", "endmacro"),
+    ("set", "endset"),
 ]
 
 

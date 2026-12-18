@@ -232,6 +232,38 @@ def test_jinja_template_single_statement_rule_ignores_empty_statements() -> None
     assert not rule.checkline("dummy.j2", "{%%} {% if foo %}", 1)
 
 
+@pytest.mark.parametrize(
+    ("template", "expected_errors"),
+    [
+        pytest.param(
+            "{% if enabled %}\n"
+            "{%     set commands %}\n"
+            "{%         set first, second = values %}\n"
+            "{%         set nested | indent(width=3) %}\n"
+            "{%             set ns.value = first | default(value=second) %}\n"
+            "{{ ns.value }}\n"
+            "{%         endset %}\n"
+            "{{ nested }}\n"
+            "{%     endset %}\n"
+            "{%     set rendered = commands %}\n"
+            "{% endif %}\n",
+            [],
+            id="nested-and-filtered-captures-with-assignments",
+        ),
+        pytest.param(
+            "{% set commands %}\n{% set value = 1 %}\n{%     endset %}\n{% set rendered = commands %}\n",
+            [(2, "Bad Indentation, expected 5, got 1"), (3, "Bad Indentation, expected 1, got 5")],
+            id="misindented-capture-body-and-closing-tag",
+        ),
+    ],
+)
+def test_jinja_template_indentation_rule_set_capture(template: str, expected_errors: list[tuple[int, str]]) -> None:
+    """Indent capture bodies without treating assignments as blocks."""
+    errors = JinjaTemplateIndentationRule().checktext("capture.j2", template)
+
+    assert [(error.line_number, error.message) for error in errors] == expected_errors
+
+
 def test_jinja_template_indentation_rule_resets_state_between_files(caplog: pytest.LogCaptureFixture) -> None:
     """A file that fails to parse must not leak indentation state into the next file."""
     caplog.set_level(logging.ERROR)

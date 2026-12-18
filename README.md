@@ -33,6 +33,33 @@ Build a Jinja2 linter that will provide the following capabilities:
 | V1   | `jinja-variable-lower-case`     | All variables should use lower case |
 | V2   | `jinja-variable-format`         | If variable is multi-words, underscore `_` should be used as a separator |
 
+### Upgrading templates with `set` capture blocks
+
+S3 now checks indentation inside `{% set name %}` capture blocks. Templates that
+passed with an unindented capture body can fail CI after upgrading j2lint.
+
+Before:
+
+```jinja
+{% set commands %}
+{% set name = interface.name %}
+local-interface {{ name }}
+{% endset %}
+```
+
+After:
+
+```jinja
+{% set commands %}
+{%     set name = interface.name %}
+local-interface {{ name }}
+{% endset %}
+```
+
+Add four spaces inside the `{% … %}` delimiters for statements in the capture
+body, and align `{% endset %}` with the opening tag. Leave the indentation of
+literal output unchanged.
+
 ## Getting Started
 
 ### Requirements
