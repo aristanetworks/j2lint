@@ -41,7 +41,7 @@ bumpver = [
   "bumpver==2026.1132",
 ]
 hooks = [
-  "prek==0.5.12",
+  "prek==0.6.0",
 ]
 dev = [
   { include-group = "ci" },
