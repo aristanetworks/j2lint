@@ -6,13 +6,15 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   benchmarks:
     name: Benchmark j2lint for Python 3.12
     # CodSpeed runner 5.2.1 does not support the Ubuntu 26.04 image selected by ubuntu-latest.
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -58,3 +60,87 @@ jobs:
         with:
           mode: simulation
           run: uv run --no-sync pytest --codspeed --no-cov -o addopts= -q tests/benchmark
+
+  benchmark-memory:
+    name: Memory / ${{ matrix.case }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: lint-10-clean
+            benchmark: tests/benchmark/test_linter.py::test_lint_template[10-blocks-clean]
+          - case: lint-10-errors
+            benchmark: tests/benchmark/test_linter.py::test_lint_template[10-blocks-errors]
+          - case: lint-10-raw
+            benchmark: tests/benchmark/test_linter.py::test_lint_template[10-blocks-raw]
+          - case: lint-100-clean
+            benchmark: tests/benchmark/test_linter.py::test_lint_template[100-blocks-clean]
+          - case: lint-100-errors
+            benchmark: tests/benchmark/test_linter.py::test_lint_template[100-blocks-errors]
+          - case: lint-100-raw
+            benchmark: tests/benchmark/test_linter.py::test_lint_template[100-blocks-raw]
+          - case: statements-100-all
+            benchmark: tests/benchmark/test_utils.py::test_get_jinja_statements[100-statements-all-statements]
+          - case: statements-100-indentation
+            benchmark: tests/benchmark/test_utils.py::test_get_jinja_statements[100-statements-indentation]
+          - case: statements-500-all
+            benchmark: tests/benchmark/test_utils.py::test_get_jinja_statements[500-statements-all-statements]
+          - case: statements-500-indentation
+            benchmark: tests/benchmark/test_utils.py::test_get_jinja_statements[500-statements-indentation]
+          - case: statements-1000-all
+            benchmark: tests/benchmark/test_utils.py::test_get_jinja_statements[1000-statements-all-statements]
+          - case: statements-1000-indentation
+            benchmark: tests/benchmark/test_utils.py::test_get_jinja_statements[1000-statements-indentation]
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up benchmark Python
+        id: python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12.16"
+          architecture: "x64"
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.9"
+      - name: Install locked dependencies
+        env:
+          UV_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: uv sync --locked --no-default-groups --no-editable --group test --group benchmark
+      - name: Report and check benchmark environment
+        env:
+          EXPECTED_PYTHON_VERSION: ${{ steps.python.outputs.python-version }}
+        run: |
+          uv run --no-sync python - <<'PY'
+          import os
+          import platform
+          import sys
+
+          expected = os.environ["EXPECTED_PYTHON_VERSION"]
+          actual = platform.python_version()
+          if actual != expected:
+              raise SystemExit(f"Benchmark Python mismatch: expected {expected}, got {actual}")
+          print(f"Python: {sys.version}")
+          print(f"Executable: {sys.executable}")
+          print(f"Base environment: {sys.base_prefix}")
+          print(f"Platform: {platform.platform()}")
+          print(f"libc: {platform.libc_ver()}")
+          PY
+          uv pip list --python .venv/bin/python
+          lscpu
+      - name: Run memory benchmarks
+        uses: CodSpeedHQ/action@v5.8.0
+        env:
+          PYTHONHASHSEED: "0"
+          CODSPEED_LOG: debug
+          BENCHMARK: ${{ matrix.benchmark }}
+        with:
+          mode: memory
+          runner-version: "5.8.0"
+          run: uv run --no-sync pytest --codspeed --no-cov -o addopts= -q "$BENCHMARK"
