@@ -69,7 +69,7 @@ repos:
           - rich==15.0.0
           - pytest==9.2.0
           - typing_extensions==4.16.0
-          - pytest-codspeed==5.0.4
+          - pytest-codspeed==5.1.0
 
   - repo: https://github.com/astral-sh/ty-pre-commit
     rev: 2ec9a1f692030a9bb79cb0c26b567929ff68c7ec  # frozen: v0.0.115
