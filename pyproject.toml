@@ -41,7 +41,7 @@ bumpver = [
   "bumpver==2026.1132",
 ]
 hooks = [
-  "prek==0.6.0",
+  "prek==0.6.1",
 ]
 dev = [
   { include-group = "ci" },
@@ -58,7 +58,7 @@ benchmark = [
 ]
 lint = [
   "pylint>=4.1.4",
-  "ruff>=0.17.5,<0.17.7",
+  "ruff>=0.17.5,<0.17.8",
   "codespell>=2.4.3,<2.5.0",
 ]
 type = [
@@ -244,7 +244,6 @@ ignore = [
   "TD002",   # We don't have require authors in TODO
   "TD003",   # We don't have an issue link for all TODOs today
   "FIX002",  # Line contains TODO - ignoring for ruff for now
-  "F821",    # Disable undefined-name until resolution of #10451
 ]
 
 # Allow autofix for all enabled rules (when `--fix`) is provided.
