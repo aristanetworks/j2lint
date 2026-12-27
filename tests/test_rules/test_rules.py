@@ -252,6 +252,7 @@ def test_jinja_operator_has_spaces_rule_after_nested_dict() -> None:
 
     assert rule.checkrule("dummy.j2", "{{ {'a': {'b': 1}} |lower }}")
     assert rule.checkrule("dummy.j2", "{{ {'a': {'b': 1}} +x }}")
+    assert rule.checkrule("dummy.j2", "{{ 1+{{} | length: 3} | length }}")
 
 
 def test_jinja_template_single_statement_rule_ignores_empty_statements() -> None:

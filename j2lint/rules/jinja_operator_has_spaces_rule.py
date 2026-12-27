@@ -12,6 +12,39 @@ from j2lint.linter.error import LinterError
 from j2lint.linter.rule import Rule
 
 
+def _split_tags(line: str) -> list[str]:
+    """Extract Jinja tags without treating dictionary braces as delimiters.
+
+    Parameters
+    ----------
+    line
+        A line with quoted string contents removed.
+
+    Returns
+    -------
+    list[str]
+        Complete expression and statement tags in source order.
+    """
+    tags = []
+    start = re.compile(r"{{|{%")
+    pos = 0
+    while match := start.search(line, pos):
+        end = "}}" if match[0] == "{{" else "%}"
+        depth = 0
+        for index in range(match.end(), len(line)):
+            if depth == 0 and line.startswith(end, index):
+                pos = index + 2
+                tags.append(line[match.start() : pos])
+                break
+            if line[index] == "{":
+                depth += 1
+            elif line[index] == "}":
+                depth -= 1
+        else:
+            break
+    return tags
+
+
 class JinjaOperatorHasSpacesRule(Rule):
     """Rule class to check if jinja filter has surrounding spaces."""
 
@@ -79,8 +112,7 @@ class JinjaOperatorHasSpacesRule(Rule):
             for match in regx:
                 line = line.replace(('"' + match + '"'), '""')
 
-        # Split at tag starts because adjacent dictionary braces can also look like "}}".
-        parts = re.split(r"(?={{|{%)", line)[1:] if line.count("{{") + line.count("{%") > 1 else [line]
+        parts = _split_tags(line) if line.count("{{") + line.count("{%") > 1 else [line]
         issues = [operator for regex, operator in zip(self.regexes, self.operators, strict=False) if any(regex.search(part) for part in parts)]
         errors.extend(
             LinterError(
