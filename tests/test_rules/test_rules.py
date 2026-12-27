@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from j2lint.linter.indenter.node import jinja_node_stack
+from j2lint.rules.jinja_operator_has_spaces_rule import JinjaOperatorHasSpacesRule
 from j2lint.rules.jinja_template_indentation_rule import JinjaTemplateIndentationRule
 from j2lint.rules.jinja_template_single_statement_rule import JinjaTemplateSingleStatementRule
 
@@ -223,6 +224,34 @@ def test_rules(
 
     assert sorted(warnings_ids) == sorted(j2_warnings_ids)
     assert sorted(errors_ids) == sorted(j2_errors_ids)
+
+
+def test_jinja_operator_has_spaces_rule_ignores_text_between_tags() -> None:
+    """Operators in literal text between Jinja tags do not count toward S2."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    assert not rule.checkrule("dummy.j2", "{% if blah %}commands all default stop-only group tacacs+{% endif %}")
+    assert not rule.checkrule("dummy.j2", "{{ a }}|{{ b }}=={{ c }}")
+
+
+def test_jinja_operator_has_spaces_rule_checks_each_tag() -> None:
+    """Report each operator once per line, even across multiple tags."""
+    line = "{% if a==b %}{{ 'x+y'|lower }}{{ c|upper }}{% endif %}"
+
+    errors = JinjaOperatorHasSpacesRule().checkrule("dummy.j2", line)
+
+    pipe, equal = errors
+    assert "operator | " in pipe.message
+    assert "operator == " in equal.message
+    assert all(error.line == line for error in errors)
+
+
+def test_jinja_operator_has_spaces_rule_after_nested_dict() -> None:
+    """Adjacent dictionary braces do not end the expression."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    assert rule.checkrule("dummy.j2", "{{ {'a': {'b': 1}} |lower }}")
+    assert rule.checkrule("dummy.j2", "{{ {'a': {'b': 1}} +x }}")
 
 
 def test_jinja_template_single_statement_rule_ignores_empty_statements() -> None:
