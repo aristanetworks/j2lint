@@ -112,6 +112,7 @@ class JinjaOperatorHasSpacesRule(Rule):
             for match in regx:
                 line = line.replace(('"' + match + '"'), '""')
 
+        line = re.sub(r"{#.*?#}", " ", line)
         parts = _split_tags(line) if line.count("{{") + line.count("{%") > 1 else [line]
         issues = [operator for regex, operator in zip(self.regexes, self.operators, strict=False) if any(regex.search(part) for part in parts)]
         errors.extend(

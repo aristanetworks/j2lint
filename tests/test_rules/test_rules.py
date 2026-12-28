@@ -255,6 +255,17 @@ def test_jinja_operator_has_spaces_rule_after_nested_dict() -> None:
     assert rule.checkrule("dummy.j2", "{{ 1+{{} | length: 3} | length }}")
 
 
+def test_jinja_operator_has_spaces_rule_skips_comments() -> None:
+    """Ignore apparent tags in comments and check the following expression."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    assert not rule.checkrule("dummy.j2", "{# {{ a|lower }} #}")
+    for line in ("{# {{ #}{{ a|lower }}", "{# {% #}{{ a|lower }}"):
+        (error,) = rule.checkrule("dummy.j2", line)
+        assert "operator | " in error.message
+        assert error.line == line
+
+
 def test_jinja_template_single_statement_rule_ignores_empty_statements() -> None:
     """Test that empty Jinja statements do not count toward S7."""
     rule = JinjaTemplateSingleStatementRule()
