@@ -12,36 +12,46 @@ from j2lint.linter.error import LinterError
 from j2lint.linter.rule import Rule
 
 
+def _scan_tag(line: str, start: int, end: str) -> tuple[str, int]:
+    """Return the tag with string contents removed and the next scan position."""
+    parts = []
+    depth = 0
+    pos = start + 2
+    while pos < len(line):
+        if depth == 0 and line.startswith(end, pos):
+            parts.append(line[start : pos + 2])
+            return "".join(parts), pos + 2
+        char = line[pos]
+        if char in ("'", '"'):
+            parts.append(line[start : pos + 1])
+            pos += 1
+            while pos < len(line) and line[pos] != char:
+                pos += 2 if line[pos] == "\\" else 1
+            start = pos
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+        pos += 1
+    return "", len(line)
+
+
 def _split_tags(line: str) -> list[str]:
-    """Extract Jinja tags without treating dictionary braces as delimiters.
-
-    Parameters
-    ----------
-    line
-        A line with quoted string contents removed.
-
-    Returns
-    -------
-    list[str]
-        Complete expression and statement tags in source order.
-    """
+    """Extract complete Jinja tags in order, skipping literal text and comments."""
     tags = []
-    start = re.compile(r"{{|{%")
+    start = re.compile(r"{{|{%|{#")
     pos = 0
     while match := start.search(line, pos):
-        end = "}}" if match[0] == "{{" else "%}"
-        depth = 0
-        for index in range(match.end(), len(line)):
-            if depth == 0 and line.startswith(end, index):
-                pos = index + 2
-                tags.append(line[match.start() : pos])
+        if match[0] == "{#":
+            close = line.find("#}", match.end())
+            if close == -1:
                 break
-            if line[index] == "{":
-                depth += 1
-            elif line[index] == "}":
-                depth -= 1
-        else:
-            break
+            pos = close + 2
+            continue
+        end = "}}" if match[0] == "{{" else "%}"
+        tag, pos = _scan_tag(line, match.start(), end)
+        if tag:
+            tags.append(tag)
     return tags
 
 
@@ -100,25 +110,12 @@ class JinjaOperatorHasSpacesRule(Rule):
         if "{{" not in line and "{%" not in line:
             return errors
 
-        original_line = line
-        # TODO: refactor this code removes any single quoted string and any double quoted string to avoid false positive on operators
-        if "'" in line:
-            regx = re.findall("'([^']*)'", line)
-            for match in regx:
-                line = line.replace(("'" + match + "'"), "''")
-
-        if '"' in line:
-            regx = re.findall('"([^"]*)"', line)
-            for match in regx:
-                line = line.replace(('"' + match + '"'), '""')
-
-        line = re.sub(r"{#.*?#}", " ", line)
-        parts = _split_tags(line) if line.count("{{") + line.count("{%") > 1 else [line]
+        parts = _split_tags(line)
         issues = [operator for regex, operator in zip(self.regexes, self.operators, strict=False) if any(regex.search(part) for part in parts)]
         errors.extend(
             LinterError(
                 line_no,
-                original_line,
+                line,
                 filename,
                 self,
                 f"The operator {issue} needs to be enclosed by a single space on each side",

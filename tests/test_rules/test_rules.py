@@ -266,6 +266,30 @@ def test_jinja_operator_has_spaces_rule_skips_comments() -> None:
         assert error.line == line
 
 
+def test_jinja_operator_has_spaces_rule_escaped_quotes() -> None:
+    """Keep checking operators after escaped quotes and quoted braces."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    for line in (r'{{ "a\"}"|lower }}{{ x }}', r"{{ 'a\'}}'|lower }}{{ x }}", r'{{ "a\\\"}}"|lower }}', r'{{ "a\\"|lower }}'):
+        (error,) = rule.checkrule("dummy.j2", line)
+        assert "operator | " in error.message
+        assert error.line == line
+
+    assert not rule.checkrule("dummy.j2", r'{{ "a\"}}|b" | lower }}')
+
+
+def test_jinja_operator_has_spaces_rule_comment_quotes() -> None:
+    """Ignore quotes outside tags and comment delimiters inside strings."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    for line in ('{# " #}"{{ a|lower }}{# note #}', "{# ' {{ #}'{{ a|lower }}{# {% #}", '{{ "{#"|lower }}{{ "#}" }}'):
+        (error,) = rule.checkrule("dummy.j2", line)
+        assert "operator | " in error.message
+        assert error.line == line
+
+    assert not rule.checkrule("dummy.j2", '{# " {{ a|b }} #}"{{ "{# x+y #}" | lower }}')
+
+
 def test_jinja_template_single_statement_rule_ignores_empty_statements() -> None:
     """Test that empty Jinja statements do not count toward S7."""
     rule = JinjaTemplateSingleStatementRule()
