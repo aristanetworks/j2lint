@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from j2lint.linter.indenter.node import jinja_node_stack
+from j2lint.rules.jinja_operator_has_spaces_rule import JinjaOperatorHasSpacesRule
 from j2lint.rules.jinja_template_indentation_rule import JinjaTemplateIndentationRule
 from j2lint.rules.jinja_template_single_statement_rule import JinjaTemplateSingleStatementRule
 
@@ -223,6 +224,116 @@ def test_rules(
 
     assert sorted(warnings_ids) == sorted(j2_warnings_ids)
     assert sorted(errors_ids) == sorted(j2_errors_ids)
+
+
+def test_jinja_operator_has_spaces_rule_ignores_text_between_tags() -> None:
+    """Operators in literal text between Jinja tags do not count toward S2."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    assert not rule.checkrule("dummy.j2", "{% if blah %}commands all default stop-only group tacacs+{% endif %}")
+    assert not rule.checkrule("dummy.j2", "{{ a }}|{{ b }}=={{ c }}")
+
+
+def test_jinja_operator_has_spaces_rule_checks_each_tag() -> None:
+    """Report each operator once per line, even across multiple tags."""
+    line = "{% if a==b %}{{ 'x+y'|lower }}{{ c|upper }}{% endif %}"
+
+    errors = JinjaOperatorHasSpacesRule().checkrule("dummy.j2", line)
+
+    pipe, equal = errors
+    assert "operator | " in pipe.message
+    assert "operator == " in equal.message
+    assert all(error.line == line for error in errors)
+
+
+def test_jinja_operator_has_spaces_rule_multiline() -> None:
+    """Check the opening line without treating a line break as extra space."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    (error,) = rule.checkrule("dummy.j2", '{{ a|default({"x": {}})\n}}')
+
+    assert "operator | " in error.message
+    assert error.line_number == 1
+    assert error.line == '{{ a|default({"x": {}})'
+    assert not rule.checkrule("dummy.j2", '{{ a | default({"x": {}})\n}}')
+    assert not rule.checkrule("dummy.j2", "{{ a |\n    lower }}")
+
+
+def test_jinja_operator_has_spaces_rule_multiline_string() -> None:
+    """Ignore apparent tags in a string and resume at its closing quote."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    assert not rule.checkrule("dummy.j2", '{{ "first line\n{{ a|lower\nlast line" }}')
+    (error,) = rule.checkrule("dummy.j2", '{{ "first line\n{{ a|lower }}\nlast line"|upper }}')
+    assert error.line_number == 3
+    assert error.line == 'last line"|upper }}'
+    assert "operator | " in error.message
+
+
+def test_jinja_operator_has_spaces_rule_multiline_comment() -> None:
+    """Ignore tags inside a comment and check tags on and after its closing line."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    assert not rule.checkrule("dummy.j2", "{# first line\n{{ a|lower\nlast line #}")
+    first, second = rule.checkrule("dummy.j2", "{# first line\n{% if a==b %}\n#}{{ x+y }}\n{{ a|lower }}")
+    assert first.line_number == 3
+    assert "operator + " in first.message
+    assert second.line_number == 4
+    assert "operator | " in second.message
+
+
+def test_jinja_operator_has_spaces_rule_hash_lines() -> None:
+    """Ignore apparent comment delimiters on top-level hash lines."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    assert not rule.checkrule("dummy.j2", "#}{{ x+y }}")
+    (error,) = rule.checkrule("dummy.j2", "# {# example\n{{ a|lower }}")
+    assert error.line_number == 2
+    assert "operator | " in error.message
+
+
+def test_jinja_operator_has_spaces_rule_after_nested_dict() -> None:
+    """Adjacent dictionary braces do not end the expression."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    assert rule.checkrule("dummy.j2", "{{ {'a': {'b': 1}} |lower }}")
+    assert rule.checkrule("dummy.j2", "{{ {'a': {'b': 1}} +x }}")
+    assert rule.checkrule("dummy.j2", "{{ 1+{{} | length: 3} | length }}")
+
+
+def test_jinja_operator_has_spaces_rule_skips_comments() -> None:
+    """Ignore apparent tags in comments and check the following expression."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    assert not rule.checkrule("dummy.j2", "{# {{ a|lower }} #}")
+    for line in ("{# {{ #}{{ a|lower }}", "{# {% #}{{ a|lower }}"):
+        (error,) = rule.checkrule("dummy.j2", line)
+        assert "operator | " in error.message
+        assert error.line == line
+
+
+def test_jinja_operator_has_spaces_rule_escaped_quotes() -> None:
+    """Keep checking operators after escaped quotes and quoted braces."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    for line in (r'{{ "a\"}"|lower }}{{ x }}', r"{{ 'a\'}}'|lower }}{{ x }}", r'{{ "a\\\"}}"|lower }}', r'{{ "a\\"|lower }}'):
+        (error,) = rule.checkrule("dummy.j2", line)
+        assert "operator | " in error.message
+        assert error.line == line
+
+    assert not rule.checkrule("dummy.j2", r'{{ "a\"}}|b" | lower }}')
+
+
+def test_jinja_operator_has_spaces_rule_comment_quotes() -> None:
+    """Ignore quotes outside tags and comment delimiters inside strings."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    for line in ('{# " #}"{{ a|lower }}{# note #}', "{# ' {{ #}'{{ a|lower }}{# {% #}", '{{ "{#"|lower }}{{ "#}" }}'):
+        (error,) = rule.checkrule("dummy.j2", line)
+        assert "operator | " in error.message
+        assert error.line == line
+
+    assert not rule.checkrule("dummy.j2", '{# " {{ a|b }} #}"{{ "{# x+y #}" | lower }}')
 
 
 def test_jinja_template_single_statement_rule_ignores_empty_statements() -> None:
