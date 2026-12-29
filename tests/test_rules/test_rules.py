@@ -259,6 +259,39 @@ def test_jinja_operator_has_spaces_rule_multiline() -> None:
     assert not rule.checkrule("dummy.j2", "{{ a |\n    lower }}")
 
 
+def test_jinja_operator_has_spaces_rule_multiline_string() -> None:
+    """Ignore apparent tags in a string and resume at its closing quote."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    assert not rule.checkrule("dummy.j2", '{{ "first line\n{{ a|lower\nlast line" }}')
+    (error,) = rule.checkrule("dummy.j2", '{{ "first line\n{{ a|lower }}\nlast line"|upper }}')
+    assert error.line_number == 3
+    assert error.line == 'last line"|upper }}'
+    assert "operator | " in error.message
+
+
+def test_jinja_operator_has_spaces_rule_multiline_comment() -> None:
+    """Ignore tags inside a comment and check tags on and after its closing line."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    assert not rule.checkrule("dummy.j2", "{# first line\n{{ a|lower\nlast line #}")
+    first, second = rule.checkrule("dummy.j2", "{# first line\n{% if a==b %}\n#}{{ x+y }}\n{{ a|lower }}")
+    assert first.line_number == 3
+    assert "operator + " in first.message
+    assert second.line_number == 4
+    assert "operator | " in second.message
+
+
+def test_jinja_operator_has_spaces_rule_hash_lines() -> None:
+    """Ignore apparent comment delimiters on top-level hash lines."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    assert not rule.checkrule("dummy.j2", "#}{{ x+y }}")
+    (error,) = rule.checkrule("dummy.j2", "# {# example\n{{ a|lower }}")
+    assert error.line_number == 2
+    assert "operator | " in error.message
+
+
 def test_jinja_operator_has_spaces_rule_after_nested_dict() -> None:
     """Adjacent dictionary braces do not end the expression."""
     rule = JinjaOperatorHasSpacesRule()
