@@ -12,6 +12,15 @@ from j2lint.linter.error import LinterError
 from j2lint.linter.rule import Rule
 
 
+def _skip_string(line: str, pos: int) -> int:
+    """Skip escaped characters and stop at the closing quote or past the line."""
+    quote = line[pos]
+    pos += 1
+    while pos < len(line) and line[pos] != quote:
+        pos += 2 if line[pos] == "\\" else 1
+    return pos
+
+
 def _scan_tag(line: str, start: int, end: str) -> tuple[str, int]:
     """Return the tag with string contents removed and the next scan position."""
     parts = []
@@ -24,20 +33,20 @@ def _scan_tag(line: str, start: int, end: str) -> tuple[str, int]:
         char = line[pos]
         if char in ("'", '"'):
             parts.append(line[start : pos + 1])
-            pos += 1
-            while pos < len(line) and line[pos] != char:
-                pos += 2 if line[pos] == "\\" else 1
+            pos = _skip_string(line, pos)
             start = pos
         elif char == "{":
             depth += 1
         elif char == "}":
             depth -= 1
         pos += 1
-    return "", len(line)
+    # Supply only the delimiter the regexes need to check this opening line.
+    parts.append(line[start:])
+    return "".join(parts) + end, len(line)
 
 
 def _split_tags(line: str) -> list[str]:
-    """Extract complete Jinja tags in order, skipping literal text and comments."""
+    """Extract Jinja tags in order, skipping literal text and comments."""
     tags = []
     start = re.compile(r"{{|{%|{#")
     pos = 0
@@ -50,8 +59,7 @@ def _split_tags(line: str) -> list[str]:
             continue
         end = "}}" if match[0] == "{{" else "%}"
         tag, pos = _scan_tag(line, match.start(), end)
-        if tag:
-            tags.append(tag)
+        tags.append(tag)
     return tags
 
 

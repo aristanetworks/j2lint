@@ -246,6 +246,19 @@ def test_jinja_operator_has_spaces_rule_checks_each_tag() -> None:
     assert all(error.line == line for error in errors)
 
 
+def test_jinja_operator_has_spaces_rule_multiline() -> None:
+    """Check the opening line without treating a line break as extra space."""
+    rule = JinjaOperatorHasSpacesRule()
+
+    (error,) = rule.checkrule("dummy.j2", '{{ a|default({"x": {}})\n}}')
+
+    assert "operator | " in error.message
+    assert error.line_number == 1
+    assert error.line == '{{ a|default({"x": {}})'
+    assert not rule.checkrule("dummy.j2", '{{ a | default({"x": {}})\n}}')
+    assert not rule.checkrule("dummy.j2", "{{ a |\n    lower }}")
+
+
 def test_jinja_operator_has_spaces_rule_after_nested_dict() -> None:
     """Adjacent dictionary braces do not end the expression."""
     rule = JinjaOperatorHasSpacesRule()
